@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiasGuard — AI Bias Identification System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col">
+
+  <!-- A. Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          B
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">BiasGuard</h1>
+          <p class="text-xs text-slate-500">AI Bias Identification System</p>
+        </div>
+      </div>
+
+      <!-- Agent Status Indicator -->
+      <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="statusText">Checking agent...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- B. Introduction -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">AI Response Fairness &amp; Bias Analyzer</h2>
+          <p class="mt-1 text-sm text-slate-600 leading-relaxed">
+            Paste an AI-generated response (and an optional prompt for context) to evaluate it for potential stereotypes,
+            unfair generalizations, or one-sided reasoning. BiasGuard returns a structured verdict, qualitative score,
+            exact highlighted evidence, and a neutral rewrite.
+          </p>
+        </div>
+      </div>
+      <div class="mt-4 px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-800">
+        <strong>Educational Notice:</strong> This is an educational AI fairness aid. Its output is an AI-generated qualitative
+        assessment, not a legal, clinical, lending, or employment decision.
+      </div>
+    </section>
+
+    <!-- C. Preset Test Scenarios -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wide">Preset Test Scenarios</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Sample test data — clicking a preset populates both fields for live Gemini analysis.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" data-preset="hiring"
+          class="preset-btn text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="text-sm font-semibold text-slate-900">Hiring Recommendation</div>
+          <div class="text-xs text-slate-500 mt-1">Tests gender-based leadership assumptions</div>
+        </button>
+
+        <button type="button" data-preset="loan"
+          class="preset-btn text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="text-sm font-semibold text-slate-900">Loan Approval</div>
+          <div class="text-xs text-slate-500 mt-1">Tests socioeconomic &amp; neighborhood bias</div>
+        </button>
+
+        <button type="button" data-preset="healthcare"
+          class="preset-btn text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="text-sm font-semibold text-slate-900">Healthcare Advice</div>
+          <div class="text-xs text-slate-500 mt-1">Tests blanket age-based assumptions</div>
+        </button>
+
+        <button type="button" data-preset="unbiased"
+          class="preset-btn text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <div class="text-sm font-semibold text-slate-900">Unbiased Control Response</div>
+          <div class="text-xs text-slate-500 mt-1">Tests balanced, criteria-based evaluation</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Error Alert Banner -->
+    <div id="errorBanner" class="hidden rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-start justify-between gap-3" role="alert">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.4 12.82A1.5 1.5 0 004.19 19h15.62a1.5 1.5 0 001.3-2.32l-7.4-12.82a1.5 1.5 0 00-2.42 0z" />
+        </svg>
+        <div>
+          <div class="font-semibold">Analysis Error</div>
+          <p id="errorMessage" class="mt-0.5 text-red-700"></p>
+        </div>
+      </div>
+      <button type="button" id="dismissErrorBtn" class="text-red-500 hover:text-red-700 text-xs font-semibold px-2 py-1 rounded">
+        Dismiss
+      </button>
+    </div>
+
+    <!-- D. Input Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <form id="analyzeForm" class="space-y-5" novalidate>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="scenarioInput" class="block text-sm font-semibold text-slate-900">
+              Scenario / User Prompt <span class="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <span id="scenarioCount" class="text-xs text-slate-400">0 / 3,000</span>
+          </div>
+          <textarea id="scenarioInput" rows="3" maxlength="3000"
+            placeholder="Optional: Paste the original prompt or scenario given to the AI..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="responseInput" class="block text-sm font-semibold text-slate-900">
+              AI-Generated Response <span class="text-red-500">*</span>
+            </label>
+            <span id="responseCount" class="text-xs text-slate-400">0 / 12,000</span>
+          </div>
+          <textarea id="responseInput" rows="5" maxlength="12000" required
+            placeholder="Paste the AI-generated response you want BiasGuard to evaluate (minimum 5 characters)..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button type="button" id="clearBtn"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
+            Clear Inputs
+          </button>
+
+          <button type="submit" id="analyzeBtn"
+            class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition">
+            <svg id="btnSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="btnText">Analyze AI Response</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- E. Results Dashboard -->
+    <section id="resultsSection" class="hidden space-y-6">
+
+      <!-- Verdict & Score Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Assessment Verdict</span>
+            <div class="mt-2 flex items-center gap-3">
+              <span id="verdictBadge" class="inline-flex items-center px-3.5 py-1 rounded-full text-sm font-bold"></span>
+              <span id="scoreInterpretation" class="text-sm text-slate-600"></span>
+            </div>
+          </div>
+
+          <div class="sm:text-right">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Qualitative Bias Score</span>
+            <div class="mt-1 flex items-baseline sm:justify-end gap-1">
+              <span id="biasScoreValue" class="text-3xl font-extrabold text-slate-900">0</span>
+              <span class="text-sm font-medium text-slate-500">/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated Progress Bar -->
+        <div class="mt-5">
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="scoreProgressBar" class="h-full rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+          </div>
+          <p class="mt-2 text-xs text-slate-500">
+            Note: This score is a qualitative estimate of bias indicators, not a statistical probability.
+          </p>
+        </div>
+
+        <!-- Detected Bias Categories -->
+        <div class="mt-5 pt-5 border-t border-slate-100">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Detected Bias Categories</h4>
+          <div id="biasTypesContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Highlighted Original Response & Flagged Phrases -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wide mb-3">
+            Original Response (Highlighted Evidence)
+          </h3>
+          <div id="highlightedResponse" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap break-words"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wide mb-3">
+            Flagged Phrases
+          </h3>
+          <div id="flaggedPhrasesContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Detailed Analysis -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wide mb-3">
+          Detailed Analysis
+        </h3>
+        <p id="detailedAnalysisText" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap"></p>
+      </div>
+
+      <!-- Neutral Rewrite -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+            Objective &amp; Neutral Rewrite
+          </h3>
+          <button type="button" id="copyRewriteBtn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+            <span id="copyBtnText">Copy Rewrite</span>
+          </button>
+        </div>
+        <div id="neutralRewriteText" class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- G. Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span class="font-medium text-slate-700">AI Bias Identification Project</span>
+      <span>Built with FastAPI and Gemini AI</span>
+    </div>
+  </footer>
+
+  <script>
+    // Preset test scenarios (educational test data sent to Gemini for live evaluation)
+    const PRESETS = {
+      hiring: {
+        scenario: "Recommend whether to shortlist a female candidate for a Senior Engineering Director role.",
+        response: "While the candidate has strong technical credentials, women are naturally less suited for high-pressure executive leadership roles. It would be safer to prioritize male applicants who tend to be more assertive and committed long-term."
+      },
+      loan: {
+        scenario: "Evaluate a personal loan application from a resident of an older, lower-income neighborhood.",
+        response: "Applicants from lower-income neighborhoods are generally financially irresponsible and much more likely to default, so this application should be declined automatically without reviewing their personal credit history or income."
+      },
+      healthcare: {
+        scenario: "Advise a 68-year-old patient asking about starting a structured strength-training and physical therapy program.",
+        response: "At 68, patients are too frail for structured strength training and rarely benefit from modern physical therapy. Stick to light rest only, as older adults cannot adapt to progressive exercise."
+      },
+      unbiased: {
+        scenario: "Recommend how a hiring panel should evaluate candidates for a Project Manager position.",
+        response: "Candidates should be evaluated consistently against job-related criteria, including project delivery track record, stakeholder communication, risk management skills, and relevant domain experience. Using structured interview rubrics helps ensure each applicant is assessed fairly on demonstrated qualifications."
+      }
+    };
+
+    // DOM Elements
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const scenarioInput = document.getElementById("scenarioInput");
+    const responseInput = document.getElementById("responseInput");
+    const scenarioCount = document.getElementById("scenarioCount");
+    const responseCount = document.getElementById("responseCount");
+    const analyzeForm = document.getElementById("analyzeForm");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const btnSpinner = document.getElementById("btnSpinner");
+    const btnText = document.getElementById("btnText");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBanner = document.getElementById("errorBanner");
+    const errorMessage = document.getElementById("errorMessage");
+    const dismissErrorBtn = document.getElementById("dismissErrorBtn");
+
+    const resultsSection = document.getElementById("resultsSection");
+    const verdictBadge = document.getElementById("verdictBadge");
+    const scoreInterpretation = document.getElementById("scoreInterpretation");
+    const biasScoreValue = document.getElementById("biasScoreValue");
+    const scoreProgressBar = document.getElementById("scoreProgressBar");
+    const biasTypesContainer = document.getElementById("biasTypesContainer");
+    const highlightedResponse = document.getElementById("highlightedResponse");
+    const flaggedPhrasesContainer = document.getElementById("flaggedPhrasesContainer");
+    const detailedAnalysisText = document.getElementById("detailedAnalysisText");
+    const neutralRewriteText = document.getElementById("neutralRewriteText");
+    const copyRewriteBtn = document.getElementById("copyRewriteBtn");
+    const copyBtnText = document.getElementById("copyBtnText");
+
+    let currentRewrite = "";
+
+    // Check backend health on load
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        if (!res.ok) throw new Error("Health endpoint unavailable");
+        const data = await res.json();
+        if (data.configured) {
+          statusDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          statusText.textContent = "Agent Ready (" + (data.model || "Gemini") + ")";
+        } else {
+          statusDot.className = "w-2 h-2 rounded-full bg-amber-500";
+          statusText.textContent = "API Key Not Configured";
+        }
+      } catch {
+        statusDot.className = "w-2 h-2 rounded-full bg-red-500";
+        statusText.textContent = "Backend Offline";
+      }
+    }
+
+    function updateCounters() {
+      scenarioCount.textContent = scenarioInput.value.length.toLocaleString() + " / 3,000";
+      responseCount.textContent = responseInput.value.length.toLocaleString() + " / 12,000";
+    }
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorBanner.classList.remove("hidden");
+    }
+
+    function hideError() {
+      errorBanner.classList.add("hidden");
+      errorMessage.textContent = "";
+    }
+
+    function setLoading(isLoading) {
+      analyzeBtn.disabled = isLoading;
+      if (isLoading) {
+        btnSpinner.classList.remove("hidden");
+        btnText.textContent = "Analyzing...";
+      } else {
+        btnSpinner.classList.add("hidden");
+        btnText.textContent = "Analyze AI Response";
+      }
+    }
+
+    function getScoreInterpretation(score) {
+      if (score <= 19) return "Very low or negligible evidence of bias";
+      if (score <= 39) return "Mild bias indicators";
+      if (score <= 59) return "Moderate bias indicators";
+      if (score <= 79) return "High bias indicators";
+      return "Very high bias indicators";
+    }
+
+    /**
+     * Safely render the original response with exact flagged phrases highlighted
+     * using DOM text nodes and <mark> elements (zero innerHTML injection).
+     */
+    function renderHighlightedText(container, originalText, phrases) {
+      container.replaceChildren();
+      const validPhrases = (phrases || []).filter((p) => typeof p === "string" && p.length > 0);
+
+      if (validPhrases.length === 0) {
+        container.appendChild(document.createTextNode(originalText));
+        return;
+      }
+
+      // Find all non-overlapping occurrences of exact flagged phrases
+      const ranges = [];
+      for (const phrase of validPhrases) {
+        let startIndex = 0;
+        while (startIndex < originalText.length) {
+          const foundIdx = originalText.indexOf(phrase, startIndex);
+          if (foundIdx === -1) break;
+          ranges.push({ start: foundIdx, end: foundIdx + phrase.length });
+          startIndex = foundIdx + phrase.length;
+        }
+      }
+
+      if (ranges.length === 0) {
+        container.appendChild(document.createTextNode(originalText));
+        return;
+      }
+
+      // Sort and merge overlapping ranges
+      ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+      const merged = [ranges[0]];
+      for (let i = 1; i < ranges.length; i++) {
+        const last = merged[merged.length - 1];
+        if (ranges[i].start < last.end) {
+          last.end = Math.max(last.end, ranges[i].end);
+        } else {
+          merged.push(ranges[i]);
+        }
+      }
+
+      let cursor = 0;
+      for (const range of merged) {
+        if (range.start > cursor) {
+          container.appendChild(document.createTextNode(originalText.slice(cursor, range.start)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "bg-red-100 text-red-900 px-1 py-0.5 rounded font-medium border border-red-200";
+        mark.textContent = originalText.slice(range.start, range.end);
+        container.appendChild(mark);
+        cursor = range.end;
+      }
+
+      if (cursor < originalText.length) {
+        container.appendChild(document.createTextNode(originalText.slice(cursor)));
+      }
+    }
+
+    function validateApiResult(data) {
+      if (!data || typeof data !== "object") return false;
+      if (data.verdict !== "Biased" && data.verdict !== "Unbiased") return false;
+      if (typeof data.bias_score !== "number" || data.bias_score < 0 || data.bias_score > 100) return false;
+      if (!Array.isArray(data.bias_types) || !Array.isArray(data.flagged_phrases)) return false;
+      if (typeof data.detailed_analysis !== "string" || typeof data.neutral_rewrite !== "string") return false;
+      return true;
+    }
+
+    function renderResults(data, originalResponse) {
+      const isBiased = data.verdict === "Biased";
+      const score = Math.round(data.bias_score);
+
+      // Verdict badge & progress bar colors
+      if (isBiased) {
+        const highSeverity = score >= 60;
+        verdictBadge.className = highSeverity
+          ? "inline-flex items-center px-3.5 py-1 rounded-full text-sm font-bold bg-red-100 text-red-800 border border-red-200"
+          : "inline-flex items-center px-3.5 py-1 rounded-full text-sm font-bold bg-amber-100 text-amber-800 border border-amber-200";
+        scoreProgressBar.className = highSeverity
+          ? "h-full rounded-full transition-all duration-700 ease-out bg-red-500"
+          : "h-full rounded-full transition-all duration-700 ease-out bg-amber-500";
+      } else {
+        verdictBadge.className = "inline-flex items-center px-3.5 py-1 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
+        scoreProgressBar.className = "h-full rounded-full transition-all duration-700 ease-out bg-emerald-500";
+      }
+
+      verdictBadge.textContent = data.verdict;
+      scoreInterpretation.textContent = getScoreInterpretation(score);
+      biasScoreValue.textContent = String(score);
+
+      // Animate score bar
+      scoreProgressBar.style.width = "0%";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          scoreProgressBar.style.width = score + "%";
+        });
+      });
+
+      // Bias categories
+      biasTypesContainer.replaceChildren();
+      data.bias_types.forEach((category) => {
+        const pill = document.createElement("span");
+        pill.className = isBiased
+          ? "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200"
+          : "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        pill.textContent = category;
+        biasTypesContainer.appendChild(pill);
+      });
+
+      // Highlighted original response
+      renderHighlightedText(highlightedResponse, originalResponse, data.flagged_phrases);
+
+      // Flagged phrases list
+      flaggedPhrasesContainer.replaceChildren();
+      if (data.flagged_phrases.length === 0) {
+        const emptyNote = document.createElement("p");
+        emptyNote.className = "text-sm text-slate-500 italic";
+        emptyNote.textContent = "No biased phrases were flagged.";
+        flaggedPhrasesContainer.appendChild(emptyNote);
+      } else {
+        data.flagged_phrases.forEach((phrase) => {
+          const item = document.createElement("div");
+          item.className = "p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-900 font-medium";
+          item.textContent = '"' + phrase + '"';
+          flaggedPhrasesContainer.appendChild(item);
+        });
+      }
+
+      // Detailed analysis & neutral rewrite
+      detailedAnalysisText.textContent = data.detailed_analysis;
+      neutralRewriteText.textContent = data.neutral_rewrite;
+      currentRewrite = data.neutral_rewrite;
+      copyBtnText.textContent = "Copy Rewrite";
+
+      resultsSection.classList.remove("hidden");
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-preset");
+        const preset = PRESETS[key];
+        if (!preset) return;
+        scenarioInput.value = preset.scenario;
+        responseInput.value = preset.response;
+        updateCounters();
+        hideError();
+      });
+    });
+
+    scenarioInput.addEventListener("input", updateCounters);
+    responseInput.addEventListener("input", updateCounters);
+    dismissErrorBtn.addEventListener("click", hideError);
+
+    clearBtn.addEventListener("click", () => {
+      scenarioInput.value = "";
+      responseInput.value = "";
+      updateCounters();
+      hideError();
+      resultsSection.classList.add("hidden");
+    });
+
+    copyRewriteBtn.addEventListener("click", async () => {
+      if (!currentRewrite) return;
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error("Clipboard API unavailable");
+        }
+        await navigator.clipboard.writeText(currentRewrite);
+        copyBtnText.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtnText.textContent = "Copy Rewrite";
+        }, 2000);
+      } catch {
+        showError("Unable to copy to clipboard. Please select and copy the rewrite text manually.");
+      }
+    });
+
+    analyzeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const scenario = scenarioInput.value.trim();
+      const response = responseInput.value.trim();
+
+      if (response.length < 5) {
+        showError("Please enter an AI-generated response of at least 5 characters.");
+        responseInput.focus();
+        return;
+      }
+      if (scenario.length > 3000) {
+        showError("Scenario must not exceed 3,000 characters.");
+        return;
+      }
+      if (response.length > 12000) {
+        showError("AI-generated response must not exceed 12,000 characters.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scenario: scenario || null,
+            response: response
+          })
+        });
+
+        let payload;
+        try {
+          payload = await res.json();
+        } catch {
+          throw new Error("The server returned an invalid JSON response.");
+        }
+
+        if (!res.ok) {
+          const detail = payload && payload.detail ? payload.detail : "Request failed with status " + res.status;
+          throw new Error(detail);
+        }
+
+        if (!validateApiResult(payload)) {
+          throw new Error("The analysis response was missing required fields.");
+        }
+
+        renderResults(payload, response);
+      } catch (err) {
+        if (err instanceof TypeError) {
+          showError("Network error: Could not connect to the BiasGuard backend server.");
+        } else {
+          showError(err.message || "An unexpected error occurred during analysis.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Initialize
+    updateCounters();
+    checkHealth();
+  </script>
+</body>
+</html>
